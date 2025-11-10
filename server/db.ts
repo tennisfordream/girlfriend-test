@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, testRuns, testResults, InsertTestRun, InsertTestResult } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -87,6 +87,60 @@ export async function getUserByOpenId(openId: string) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
+}
+
+/**
+ * Get all test runs
+ */
+export async function getTestRunsList(limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const result = await db
+    .select()
+    .from(testRuns)
+    .orderBy(desc(testRuns.timestamp))
+    .limit(limit);
+
+  return result;
+}
+
+/**
+ * Get test results for a specific run
+ */
+export async function getTestResultsByRunId(runId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const result = await db
+    .select()
+    .from(testResults)
+    .where(eq(testResults.runId, runId))
+    .orderBy(desc(testResults.timestamp));
+
+  return result;
+}
+
+/**
+ * Insert a test run
+ */
+export async function insertTestRun(data: InsertTestRun) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.insert(testRuns).values(data);
+  return result;
+}
+
+/**
+ * Insert test results
+ */
+export async function insertTestResults(data: InsertTestResult[]) {
+  const db = await getDb();
+  if (!db) return null;
+
+  const result = await db.insert(testResults).values(data);
+  return result;
 }
 
 // TODO: add feature queries here as your schema grows.
